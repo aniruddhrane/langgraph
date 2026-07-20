@@ -186,6 +186,9 @@ def test_serde_jsonplus() -> None:
     for value in to_serialize.values():
         assert serde.loads_typed(serde.dumps_typed(value)) == value
 
+    nested_tuple_set = {(1, 2), (3, 4)}
+
+    assert serde.loads_typed(serde.dumps_typed(nested_tuple_set)) == nested_tuple_set
     surrogates = [
         "Hello??",
         "Python??",

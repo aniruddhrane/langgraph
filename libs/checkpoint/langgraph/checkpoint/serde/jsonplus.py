@@ -543,6 +543,12 @@ def _send_from_args(args: Sequence[Any]) -> Any:
     return Send(args[0], args[1], timeout=args[2])
 
 
+def _restore_hashable(value: Any) -> Any:
+    if isinstance(value, list):
+        return tuple(_restore_hashable(v) for v in value)
+    return value
+
+
 def _create_msgpack_ext_hook(
     allowed_modules: set[tuple[str, ...]] | Literal[True] | None,
 ) -> Callable[[int, bytes], Any]:
@@ -648,7 +654,14 @@ def _create_msgpack_ext_hook(
                     # it would be validated upon construction.
                     return tup[2]
                 # module, name, arg
-                return getattr(importlib.import_module(tup[0]), tup[1])(tup[2])
+
+                cls = getattr(importlib.import_module(tup[0]), tup[1])
+
+                if cls in (set, frozenset):
+                    return cls(_restore_hashable(v) for v in tup[2])
+
+                return cls(tup[2])
+
             except Exception:
                 return None
         elif code == EXT_CONSTRUCTOR_POS_ARGS:
